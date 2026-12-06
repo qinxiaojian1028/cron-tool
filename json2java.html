@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSON 转 Java 实体类 - 在线生成 POJO / record / Lombok</title>
+<meta name="description" content="粘贴 JSON 即可生成 Java 实体类。支持普通 POJO、Java record、Lombok @Data 三种风格，自动处理嵌套对象、数组、类型推断和 Jackson 注解，纯前端零依赖。">
+<meta name="keywords" content="json转java,JSON 生成 Java 实体类,POJO 生成器,json to java class,Lombok,record">
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --text:#1a1d23; --muted:#6b7280;
+    --line:#e5e7eb; --accent:#10b981; --accent-dark:#059669;
+    --code-bg:#0f172a; --code-fg:#e2e8f0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.7;
+    padding:0 16px 60px;
+  }
+  .wrap{max-width:900px;margin:0 auto}
+  header{padding:44px 0 24px;text-align:center}
+  h1{font-size:26px;font-weight:700;letter-spacing:-.4px}
+  .sub{color:var(--muted);font-size:14.5px;margin-top:10px}
+  .nav{font-size:13px;margin-top:14px;display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+  .nav a{color:var(--accent-dark);text-decoration:none;border-bottom:1px solid #a7f3d0}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:22px; margin-bottom:16px;
+    box-shadow:0 1px 2px rgba(16,24,40,.04);
+  }
+  .label{font-size:13px;font-weight:600;color:var(--muted);display:block;margin-bottom:10px}
+  textarea{
+    width:100%; min-height:180px; padding:14px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:13px; line-height:1.6;
+    border:1px solid var(--line); border-radius:10px;
+    background:#fbfcfd; color:var(--text); outline:none; resize:vertical;
+  }
+  textarea:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(16,185,129,.12)}
+  .opts{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-top:16px}
+  .opt label{display:block; font-size:12.5px; color:var(--muted); margin-bottom:5px; font-weight:600}
+  select, input[type=text]{
+    width:100%; padding:9px 11px; font-size:13.5px;
+    border:1px solid var(--line); border-radius:8px;
+    background:#fff; color:var(--text); outline:none; font-family:inherit;
+  }
+  select:focus, input[type=text]:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(16,185,129,.12)}
+  .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:16px}
+  button{
+    font-family:inherit; font-size:14px; font-weight:600; cursor:pointer;
+    border:none; border-radius:9px; padding:11px 20px; transition:all .15s;
+  }
+  .primary{background:var(--accent); color:#fff}
+  .primary:hover{background:var(--accent-dark)}
+  .ghost{background:#fff; color:var(--muted); border:1px solid var(--line)}
+  .ghost:hover{border-color:var(--accent); color:var(--accent-dark)}
+  .hint{font-size:12.5px; color:var(--muted)}
+  .err{
+    padding:12px 14px; border-radius:10px; font-size:13.5px;
+    background:#fef2f2; border:1px solid #fecaca; color:#991b1b;
+    margin-bottom:14px;
+  }
+  pre{
+    background:var(--code-bg); color:var(--code-fg);
+    padding:18px; border-radius:10px; overflow-x:auto;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:13px; line-height:1.65; margin:0;
+  }
+  .out-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:10px}
+  .out-head span{font-size:13px; color:var(--muted); font-weight:600}
+  h2{font-size:17px; font-weight:700; margin:32px 0 10px}
+  p{font-size:14.5px; color:#374151; margin-bottom:12px}
+  table{width:100%; border-collapse:collapse; font-size:13.5px; margin:12px 0}
+  th,td{text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top}
+  th{color:var(--muted); font-weight:600; font-size:12.5px}
+  code{background:#f1f5f9; padding:2px 6px; border-radius:5px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12.5px; color:#0f172a}
+  .faq dt{font-weight:600; font-size:14.5px; margin-top:16px}
+  .faq dd{font-size:14px; color:#4b5563; margin-top:4px}
+  footer{text-align:center; color:var(--muted); font-size:13px; padding:28px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>JSON 转 Java 实体类</h1>
+    <p class="sub">粘贴 JSON，生成可直接用的 POJO / record / Lombok 类</p>
+    <p class="nav">
+      <a href="/">Cron 表达式工具</a>
+      <a href="/migration">Java 8→17 依赖检查器</a>
+    </p>
+  </header>
+
+  <!-- 输入 -->
+  <div class="card">
+    <span class="label">① 粘贴 JSON</span>
+    <textarea id="json" spellcheck="false" placeholder='{"id":1,"name":"Qin","tags":["java"],"profile":{"age":30}}'></textarea>
+
+    <div class="opts">
+      <div class="opt">
+        <label>类名</label>
+        <input type="text" id="rootName" value="Root" spellcheck="false">
+      </div>
+      <div class="opt">
+        <label>代码风格</label>
+        <select id="style">
+          <option value="pojo">普通 POJO（getter/setter）</option>
+          <option value="lombok">Lombok（@Data）</option>
+          <option value="record">Java record（14+）</option>
+        </select>
+      </div>
+      <div class="opt">
+        <label>整数类型</label>
+        <select id="intType">
+          <option value="Long">Long（推荐）</option>
+          <option value="Integer">Integer</option>
+          <option value="int">int</option>
+        </select>
+      </div>
+      <div class="opt">
+        <label>小数类型</label>
+        <select id="decType">
+          <option value="Double">Double</option>
+          <option value="BigDecimal">BigDecimal（金额）</option>
+        </select>
+      </div>
+      <div class="opt">
+        <label>字段命名</label>
+        <select id="naming">
+          <option value="camel">转驼峰 + @JsonProperty</option>
+          <option value="keep">保持原样</option>
+        </select>
+      </div>
+      <div class="opt">
+        <label>包名（可留空）</label>
+        <input type="text" id="pkg" value="" placeholder="com.example.dto" spellcheck="false">
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="primary" id="btnGen">生成 Java 代码</button>
+      <button class="ghost" id="btnSample">看示例</button>
+      <button class="ghost" id="btnClear">清空</button>
+      <span class="hint">纯本地解析，JSON 不会上传</span>
+    </div>
+  </div>
+
+  <!-- 输出 -->
+  <div class="card" id="outCard" style="display:none">
+    <div class="out-head">
+      <span>② 生成的 Java 代码</span>
+      <button class="ghost" id="btnCopy" style="padding:7px 14px;font-size:13px">复制</button>
+    </div>
+    <div id="errBox"></div>
+    <pre id="out"></pre>
+  </div>
+
+  <h2>这个工具做什么</h2>
+  <p>对接一个第三方接口，拿到一段 JSON，然后要手写一个 Java 类去接它——这件事几乎每个后端都做过。</p>
+  <p>字段多的时候，写 getter/setter 比写业务逻辑还费时间。这个工具把这一步自动化：粘贴 JSON，直接得到能编译的类。</p>
+
+  <h2>三种代码风格怎么选</h2>
+  <table>
+    <thead><tr><th>风格</th><th>适用场景</th></tr></thead>
+    <tbody>
+      <tr><td><b>普通 POJO</b></td><td>项目不允许引入 Lombok，或者用的是老版本 Java</td></tr>
+      <tr><td><b>Lombok @Data</b></td><td>项目已经用了 Lombok，代码最短</td></tr>
+      <tr><td><b>Java record</b></td><td>Java 14+，纯数据传输、不需要可变字段时最合适</td></tr>
+    </tbody>
+  </table>
+
+  <h2>类型推断规则</h2>
+  <table>
+    <thead><tr><th>JSON 值</th><th>推断类型</th></tr></thead>
+    <tbody>
+      <tr><td><code>1</code> / <code>100</code></td><td><code>Long</code>（可切换为 Integer / int）</td></tr>
+      <tr><td><code>1.5</code></td><td><code>Double</code>（金额场景建议改用 BigDecimal）</td></tr>
+      <tr><td><code>true</code></td><td><code>Boolean</code></td></tr>
+      <tr><td><code>"text"</code></td><td><code>String</code></td></tr>
+      <tr><td><code>null</code></td><td><code>Object</code>（需要你手工指定真实类型）</td></tr>
+      <tr><td><code>[...]</code></td><td><code>List&lt;T&gt;</code>，元素类型取所有元素的合并</td></tr>
+      <tr><td><code>{...}</code></td><td>生成一个独立的嵌套类</td></tr>
+    </tbody>
+  </table>
+
+  <p><b>关于数组：</b>如果数组里有多个对象且字段不完全一致，工具会取所有字段的并集，并对同名不同类型的字段降级为 <code>Object</code>。这是最保守的做法——宁可让你手工改一个字段，也不要生成编译不过的代码。</p>
+
+  <h2>常见问题</h2>
+  <dl class="faq">
+    <dt>为什么整数默认是 Long 而不是 int？</dt>
+    <dd>接口返回的 ID 经常超出 int 范围（比如雪花 ID）。用 Long 更安全，代价只是多一次装箱。<code>int</code> 在字段为 <code>null</code> 时会直接抛 NullPointerException。</dd>
+
+    <dt>字段名是 snake_case，怎么转成 Java 驼峰？</dt>
+    <dd>选「转驼峰 + @JsonProperty」。工具会把 <code>user_name</code> 转成 <code>userName</code>，并自动加 <code>@JsonProperty("user_name")</code>，保证序列化和反序列化都对得上。</dd>
+
+    <dt>生成的类名重复怎么办？</dt>
+    <dd>工具会自动加数字后缀（<code>Data</code>、<code>Data2</code>）。生成后建议按业务重命名一次。</dd>
+
+    <dt>支持超大 JSON 吗？</dt>
+    <dd>支持，但几万字段的 JSON 会生成很长的代码，浏览器会有点卡。实际接口很少超过几百个字段。</dd>
+  </dl>
+
+  <footer>纯前端实现，JSON 不上传服务器 · 零外部依赖，可离线使用</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var elJson = document.getElementById('json');
+  var elOut = document.getElementById('out');
+  var elOutCard = document.getElementById('outCard');
+  var elErr = document.getElementById('errBox');
+
+  /* ---------- 工具函数 ---------- */
+  function capitalize(s){
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  function pascal(s){
+    // user_name / user-name / userName -> UserName
+    var parts = String(s).split(/[^A-Za-z0-9]+/).filter(Boolean);
+    if (!parts.length) return 'Nested';
+    var out = '';
+    for (var i = 0; i < parts.length; i++){
+      out += capitalize(parts[i]);
+    }
+    // 保证合法标识符
+    if (/^[0-9]/.test(out)) out = 'F' + out;
+    return out;
+  }
+
+  function camelize(s){
+    var p = pascal(s);
+    return p.charAt(0).toLowerCase() + p.slice(1);
+  }
+
+  var JAVA_KEYWORDS = ('abstract,assert,boolean,break,byte,case,catch,char,class,const,continue,'
+    + 'default,do,double,else,enum,extends,final,finally,float,for,goto,if,implements,import,'
+    + 'instanceof,int,interface,long,native,new,package,private,protected,public,return,short,'
+    + 'static,strictfp,super,switch,synchronized,this,throw,throws,transient,try,void,volatile,'
+    + 'while,true,false,null,var,record').split(',');
+
+  function safeName(name){
+    var n = name;
+    if (JAVA_KEYWORDS.indexOf(n) >= 0) n = n + '_';
+    return n;
+  }
+
+  // 数组元素类名用单数：orders -> Order, addresses -> Address, categories -> Category
+  function singular(s){
+    if (!s) return s;
+    var t = String(s);
+    if (/ies$/i.test(t)) return t.replace(/ies$/i, 'y');
+    if (/(ss|us|is)$/i.test(t)) return t;
+    if (/s$/i.test(t) && t.length > 3) return t.slice(0, -1);
+    return t;
+  }
+
+  /* ---------- 构建结构 ---------- */
+  function shapeOf(v){
+    if (v === null || v === undefined) return { k:'null' };
+    if (Array.isArray(v)){
+      if (v.length === 0) return { k:'array', elem:{ k:'null' } };
+      var elem = null;
+      for (var i = 0; i < v.length; i++){
+        var s = shapeOf(v[i]);
+        elem = elem ? mergeShape(elem, s) : s;
+      }
+      return { k:'array', elem: elem };
+    }
+    if (typeof v === 'object'){
+      var fields = [];
+      var keys = Object.keys(v);
+      for (var j = 0; j < keys.length; j++){
+        fields.push({ key: keys[j], shape: shapeOf(v[keys[j]]) });
+      }
+      return { k:'object', fields: fields };
+    }
+    if (typeof v === 'number'){
+      return { k:'prim', t: Number.isInteger(v) ? 'INT' : 'DEC' };
+    }
+    if (typeof v === 'boolean') return { k:'prim', t:'BOOL' };
+    return { k:'prim', t:'STR' };
+  }
+
+  function mergeShape(a, b){
+    if (!a) return b;
+    if (!b) return a;
+    if (a.k === 'null') return b;
+    if (b.k === 'null') return a;
+
+    if (a.k === 'array' && b.k === 'array'){
+      return { k:'array', elem: mergeShape(a.elem, b.elem) };
+    }
+    if (a.k === 'object' && b.k === 'object'){
+      var map = {};
+      var order = [];
+      var i, f;
+      for (i = 0; i < a.fields.length; i++){
+        f = a.fields[i];
+        map[f.key] = f.shape;
+        order.push(f.key);
+      }
+      for (i = 0; i < b.fields.length; i++){
+        f = b.fields[i];
+        if (map[f.key]) map[f.key] = mergeShape(map[f.key], f.shape);
+        else { map[f.key] = f.shape; order.push(f.key); }
+      }
+      var fields = order.map(function(k){ return { key:k, shape: map[k] }; });
+      return { k:'object', fields: fields };
+    }
+    if (a.k === 'prim' && b.k === 'prim'){
+      if (a.t === b.t) return a;
+      if ((a.t === 'INT' && b.t === 'DEC') || (a.t === 'DEC' && b.t === 'INT')){
+        return { k:'prim', t:'DEC' };
+      }
+      return { k:'prim', t:'ANY' };
+    }
+    return { k:'prim', t:'ANY' };
+  }
+
+  /* ---------- 生成代码 ---------- */
+  function generate(){
+    var raw = elJson.value.trim();
+    if (!raw){
+      showError('请先粘贴 JSON');
+      return;
+    }
+
+    var data;
+    try {
+      data = JSON.parse(raw);
+    } catch (e){
+      showError('JSON 解析失败：' + e.message);
+      return;
+    }
+
+    var style   = document.getElementById('style').value;
+    var intType = document.getElementById('intType').value;
+    var decType = document.getElementById('decType').value;
+    var naming  = document.getElementById('naming').value;
+    var pkg     = document.getElementById('pkg').value.trim();
+    var rootRaw = document.getElementById('rootName').value.trim() || 'Root';
+    var rootName = pascal(rootRaw);
+
+    var classes = [];
+    var usedNames = {};
+
+    function unique(name){
+      var n = name, i = 2;
+      while (usedNames[n]) { n = name + i; i++; }
+      usedNames[n] = true;
+      return n;
+    }
+
+    function primType(t){
+      if (t === 'INT') return intType;
+      if (t === 'DEC') return decType;
+      if (t === 'BOOL') return 'Boolean';
+      if (t === 'STR')  return 'String';
+      return 'Object';
+    }
+
+    var needList = false;
+    var needBigDecimal = false;
+    var needJsonProperty = false;
+
+    function typeOf(shape, hint){
+      if (!shape) return 'Object';
+
+      if (shape.k === 'null') return 'Object';
+      if (shape.k === 'prim'){
+        var pt = primType(shape.t);
+        if (pt === 'BigDecimal') needBigDecimal = true;
+        return pt;
+      }
+      if (shape.k === 'array'){
+        needList = true;
+        var inner = typeOf(shape.elem, singular(hint));
+        return 'List<' + inner + '>';
+      }
+      // object
+      var cls = unique(pascal(hint || 'Nested'));
+      var fields = [];
+      for (var i = 0; i < shape.fields.length; i++){
+        var f = shape.fields[i];
+        var javaName = (naming === 'camel') ? safeName(camelize(f.key)) : safeName(f.key);
+        var jt = typeOf(f.shape, f.key);
+        var needsAnno = (naming === 'camel') && (javaName !== f.key);
+        if (needsAnno) needJsonProperty = true;
+        fields.push({ jsonKey: f.key, javaName: javaName, type: jt, anno: needsAnno });
+      }
+      classes.push({ name: cls, fields: fields });
+      return cls;
+    }
+
+    var rootType = typeOf(shapeOf(data), rootRaw);
+    // 根如果是数组，取元素类名
+    var rootClass = rootType.replace(/^List<(.+)>$/, '$1');
+    if (rootClass === 'Object') {
+      showError('根节点是 null 或空数组，无法推断类型');
+      return;
+    }
+
+    // ---- 渲染 ----
+    var lines = [];
+    if (pkg) { lines.push('package ' + pkg + ';'); lines.push(''); }
+
+    var imports = [];
+    if (needList) imports.push('java.util.List');
+    if (needBigDecimal) imports.push('java.math.BigDecimal');
+    if (needJsonProperty) imports.push('com.fasterxml.jackson.annotation.JsonProperty');
+    if (style === 'lombok') imports.push('lombok.Data');
+    if (imports.length){
+      imports.sort();
+      for (var im = 0; im < imports.length; im++) lines.push('import ' + imports[im] + ';');
+      lines.push('');
+    }
+    if (classes.length > 1){
+      lines.push('// 每个类建议放到独立文件；上面用到的 import 每个文件都要写一遍。');
+      lines.push('');
+    }
+
+    function annoLine(f){
+      return f.anno ? '    @JsonProperty("' + f.jsonKey + '")\n' : '';
+    }
+
+    function renderClass(c){
+      var out = '';
+      if (style === 'record'){
+        out += 'public record ' + c.name + '(\n';
+        for (var i = 0; i < c.fields.length; i++){
+          var f = c.fields[i];
+          out += '    ';
+          if (f.anno) out += '@JsonProperty("' + f.jsonKey + '") ';
+          out += f.type + ' ' + f.javaName;
+          out += (i === c.fields.length - 1) ? '\n' : ',\n';
+        }
+        out += ') {}\n';
+        return out;
+      }
+
+      if (style === 'lombok'){
+        out += '@Data\n';
+        out += 'public class ' + c.name + ' {\n';
+        for (var j = 0; j < c.fields.length; j++){
+          var g = c.fields[j];
+          if (g.anno) out += '    @JsonProperty("' + g.jsonKey + '")\n';
+          out += '    private ' + g.type + ' ' + g.javaName + ';\n';
+        }
+        out += '}\n';
+        return out;
+      }
+
+      // pojo
+      out += 'public class ' + c.name + ' {\n';
+      for (var k = 0; k < c.fields.length; k++){
+        var p = c.fields[k];
+        if (p.anno) out += '    @JsonProperty("' + p.jsonKey + '")\n';
+        out += '    private ' + p.type + ' ' + p.javaName + ';\n';
+      }
+      for (var m = 0; m < c.fields.length; m++){
+        var q = c.fields[m];
+        var cap = capitalize(q.javaName);
+        out += '\n    public ' + q.type + ' get' + cap + '() {\n';
+        out += '        return ' + q.javaName + ';\n    }\n';
+        out += '\n    public void set' + cap + '(' + q.type + ' ' + q.javaName + ') {\n';
+        out += '        this.' + q.javaName + ' = ' + q.javaName + ';\n    }\n';
+      }
+      out += '}\n';
+      return out;
+    }
+
+    // 子类在前，根类在后
+    function pushClass(c){
+      if (classes.length > 1){
+        lines.push('// ---------- ' + c.name + '.java ----------');
+      }
+      lines.push(renderClass(c).replace(/\n$/, ''));
+      lines.push('');
+    }
+
+    for (var ci = 0; ci < classes.length; ci++){
+      if (classes[ci].name === rootClass) continue;
+      pushClass(classes[ci]);
+    }
+    for (var rj = 0; rj < classes.length; rj++){
+      if (classes[rj].name === rootClass){
+        pushClass(classes[rj]);
+      }
+    }
+
+    elErr.innerHTML = '';
+    elOut.textContent = lines.join('\n').replace(/\n{3,}/g, '\n\n');
+    elOutCard.style.display = 'block';
+    elOutCard.scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+
+  function showError(msg){
+    elOutCard.style.display = 'block';
+    elErr.innerHTML = '<div class="err">' + msg.replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</div>';
+    elOut.textContent = '';
+  }
+
+  /* ---------- 事件 ---------- */
+  document.getElementById('btnGen').addEventListener('click', generate);
+
+  document.getElementById('btnClear').addEventListener('click', function(){
+    elJson.value = '';
+    elOutCard.style.display = 'none';
+    elJson.focus();
+  });
+
+  document.getElementById('btnCopy').addEventListener('click', function(){
+    var btn = this;
+    var txt = elOut.textContent;
+    if (!txt) return;
+    function done(){
+      var old = btn.textContent;
+      btn.textContent = '已复制';
+      setTimeout(function(){ btn.textContent = old; }, 1200);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done, fallback);
+    } else { fallback(); }
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch(e){}
+      document.body.removeChild(ta);
+    }
+  });
+
+  var SAMPLE = JSON.stringify({
+    id: 1024,
+    user_name: "qin",
+    is_active: true,
+    score: 98.5,
+    profile: {
+      email: "qin@example.com",
+      age: 33,
+      address: { city: "Beijing", country: "CN" }
+    },
+    orders: [
+      { order_id: "A-1", amount: 120.00, status: "PAID" },
+      { order_id: "A-2", amount: 80.50, status: "PENDING", note: "gift" }
+    ],
+    tags: ["java", "spring"]
+  }, null, 2);
+
+  document.getElementById('btnSample').addEventListener('click', function(){
+    elJson.value = SAMPLE;
+    generate();
+  });
+})();
+</script>
+</body>
+</html>
