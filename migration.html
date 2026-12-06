@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Java 8 升级 17 依赖检查器 - 检测 Spring Boot 3 阻塞项</title>
+<meta name="description" content="粘贴 pom.xml 即可检测哪些依赖会阻塞 Java 8 升级到 Java 17 / Spring Boot 3 的迁移。覆盖 javax 到 jakarta 改名、Hibernate 6、Spring Security 6、springfox 等常见阻塞项，给出替换方案。">
+<meta name="keywords" content="Java 8 升级 17,Spring Boot 3 迁移,javax jakarta,pom.xml 依赖检查,Hibernate 6,Spring Security 6">
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --text:#1a1d23; --muted:#6b7280;
+    --line:#e5e7eb; --accent:#10b981; --accent-dark:#059669;
+    --block:#dc2626; --block-bg:#fef2f2;
+    --upgrade:#d97706; --upgrade-bg:#fffbeb;
+    --note:#2563eb; --note-bg:#eff6ff;
+    --ok:#059669; --ok-bg:#f0fdf9;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.7;
+    padding:0 16px 60px;
+  }
+  .wrap{max-width:880px;margin:0 auto}
+  header{padding:44px 0 24px;text-align:center}
+  h1{font-size:26px;font-weight:700;letter-spacing:-.4px}
+  .sub{color:var(--muted);font-size:14.5px;margin-top:10px}
+  .nav{font-size:13px;margin-top:14px}
+  .nav a{color:var(--accent-dark);text-decoration:none;border-bottom:1px solid #a7f3d0}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:22px; margin-bottom:16px;
+    box-shadow:0 1px 2px rgba(16,24,40,.04);
+  }
+  .label{font-size:13px;font-weight:600;color:var(--muted);display:block;margin-bottom:10px}
+  textarea{
+    width:100%; min-height:200px; padding:14px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:13px; line-height:1.6;
+    border:1px solid var(--line); border-radius:10px;
+    background:#fbfcfd; color:var(--text); outline:none; resize:vertical;
+  }
+  textarea:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(16,185,129,.12)}
+  .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px}
+  button{
+    font-family:inherit; font-size:14px; font-weight:600; cursor:pointer;
+    border:none; border-radius:9px; padding:11px 20px; transition:all .15s;
+  }
+  .primary{background:var(--accent); color:#fff}
+  .primary:hover{background:var(--accent-dark)}
+  .ghost{background:#fff; color:var(--muted); border:1px solid var(--line)}
+  .ghost:hover{border-color:var(--accent); color:var(--accent-dark)}
+  .hint{font-size:12.5px; color:var(--muted)}
+
+  .stats{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:18px}
+  @media(max-width:640px){ .stats{grid-template-columns:repeat(2,1fr)} }
+  .stat{border-radius:10px; padding:14px; text-align:center; border:1px solid var(--line)}
+  .stat .n{font-size:24px; font-weight:700; line-height:1.2}
+  .stat .t{font-size:12px; color:var(--muted); margin-top:2px}
+  .stat.block{background:var(--block-bg); border-color:#fecaca}
+  .stat.block .n{color:var(--block)}
+  .stat.upgrade{background:var(--upgrade-bg); border-color:#fde68a}
+  .stat.upgrade .n{color:var(--upgrade)}
+  .stat.note{background:var(--note-bg); border-color:#bfdbfe}
+  .stat.note .n{color:var(--note)}
+  .stat.ok{background:var(--ok-bg); border-color:#a7f3d0}
+  .stat.ok .n{color:var(--ok)}
+
+  .conclusion{
+    padding:14px 16px; border-radius:10px; font-size:15px; font-weight:600;
+    margin-bottom:18px;
+  }
+  .conclusion.bad{background:var(--block-bg); color:#991b1b; border:1px solid #fecaca}
+  .conclusion.warn{background:var(--upgrade-bg); color:#92400e; border:1px solid #fde68a}
+  .conclusion.good{background:var(--ok-bg); color:#065f46; border:1px solid #a7f3d0}
+
+  .item{
+    border:1px solid var(--line); border-radius:10px;
+    padding:14px 16px; margin-bottom:10px; background:#fff;
+  }
+  .item.block{border-left:4px solid var(--block)}
+  .item.upgrade{border-left:4px solid var(--upgrade)}
+  .item.note{border-left:4px solid var(--note)}
+  .item-head{display:flex; justify-content:space-between; gap:10px; align-items:baseline; flex-wrap:wrap}
+  .dep{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13.5px; font-weight:600}
+  .ver{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12.5px; color:var(--muted)}
+  .tag{
+    font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:20px;
+    white-space:nowrap;
+  }
+  .tag.block{background:var(--block-bg); color:var(--block)}
+  .tag.upgrade{background:var(--upgrade-bg); color:var(--upgrade)}
+  .tag.note{background:var(--note-bg); color:var(--note)}
+  .reason{font-size:13.5px; color:#374151; margin-top:8px}
+  .action{font-size:13.5px; margin-top:6px; color:#065f46}
+  .action b{color:var(--accent-dark)}
+
+  h2{font-size:17px; font-weight:700; margin:32px 0 10px}
+  p{font-size:14.5px; color:#374151; margin-bottom:12px}
+  table{width:100%; border-collapse:collapse; font-size:13.5px; margin:12px 0}
+  th,td{text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top}
+  th{color:var(--muted); font-weight:600; font-size:12.5px}
+  code{
+    background:#f1f5f9; padding:2px 6px; border-radius:5px;
+    font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12.5px; color:#0f172a;
+  }
+  .faq dt{font-weight:600; font-size:14.5px; margin-top:16px}
+  .faq dd{font-size:14px; color:#4b5563; margin-top:4px}
+  footer{text-align:center; color:var(--muted); font-size:13px; padding:28px 0 0}
+  .empty{color:var(--muted); font-size:14px; text-align:center; padding:26px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Java 8 → 17 依赖检查器</h1>
+    <p class="sub">粘贴 <code>pom.xml</code>，立刻看到哪些依赖会阻塞 Spring Boot 3 迁移</p>
+    <p class="nav"><a href="/">← 返回 Cron 表达式工具</a></p>
+  </header>
+
+  <!-- 输入 -->
+  <div class="card">
+    <span class="label">① 粘贴你的 pom.xml 内容</span>
+    <textarea id="pom" spellcheck="false" placeholder="把 pom.xml 的全部内容粘贴到这里，或者拖拽文件进来……"></textarea>
+    <div class="row">
+      <button class="primary" id="btnCheck">开始检查</button>
+      <button class="ghost" id="btnSample">看示例</button>
+      <button class="ghost" id="btnClear">清空</button>
+      <span class="hint">文件不会上传，全部在浏览器本地解析</span>
+    </div>
+  </div>
+
+  <!-- 输出 -->
+  <div class="card" id="resultCard" style="display:none">
+    <span class="label">② 检查结果</span>
+    <div id="conclusion" class="conclusion"></div>
+    <div class="stats" id="stats"></div>
+    <div id="list"></div>
+  </div>
+
+  <!-- 说明 -->
+  <h2>这个工具检查什么</h2>
+  <p>升级到 Java 17 和 Spring Boot 3，绝大多数失败不是业务代码的问题，而是依赖的问题。这个工具会扫描你 <code>pom.xml</code> 里的 <code>&lt;dependency&gt;</code>，对照一份已知的阻塞清单，把问题分成三类。</p>
+
+  <table>
+    <thead>
+      <tr><th>等级</th><th>含义</th><th>典型例子</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>阻断</b></td>
+        <td>不换掉就无法编译或启动</td>
+        <td><code>javax.*</code> 系列、Hibernate 5、springfox</td>
+      </tr>
+      <tr>
+        <td><b>需升级</b></td>
+        <td>能跑但版本不匹配，行为可能变化</td>
+        <td>JUnit 4、Mockito 4、MySQL 驱动</td>
+      </tr>
+      <tr>
+        <td><b>注意</b></td>
+        <td>需要人工确认，不一定有问题</td>
+        <td><code>commons-logging</code>、<code>log4j</code> 1.x</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>三类最常见的阻塞项</h2>
+
+  <p><b>① javax 到 jakarta 的全线改名</b></p>
+  <p>Spring Boot 3 基于 Jakarta EE 9+，所有 <code>javax.servlet</code>、<code>javax.persistence</code>、<code>javax.validation</code>、<code>javax.annotation</code>、<code>javax.mail</code> 的包名都变成了 <code>jakarta.*</code>。这不是换个依赖版本就能解决的，代码里的 import 也要全改。</p>
+
+  <p><b>② Hibernate 5 到 6 是重写而不是升级</b></p>
+  <p>Hibernate 6 改了查询 API、类型系统和注解包。<code>@TypeDef</code> 被移除，<code>setParameter</code> 的签名收窄，多态查询行为也变了。这类问题编译能过，但运行时才炸。</p>
+
+  <p><b>③ springfox 没有后续版本</b></p>
+  <p>springfox 从来没有发布过支持 <code>jakarta</code> 的版本，项目本身也已停止维护。必须换成 <code>springdoc-openapi</code>。</p>
+
+  <h2>常见问题</h2>
+  <dl class="faq">
+    <dt>版本号写的是 ${...} 怎么办？</dt>
+    <dd>工具会尝试从 <code>&lt;properties&gt;</code> 和 <code>&lt;parent&gt;</code> 里解析。如果解析不到，会标记为「版本未声明」，仍会按依赖名给出判断。</dd>
+
+    <dt>没检测到问题，是不是就能直接升级？</dt>
+    <dd>不是。这个工具只覆盖「已知的依赖层面阻塞」。代码层面还有 Servlet API 变更、Spring Security 配置改写、路径匹配规则变化等，需要单独处理。</dd>
+
+    <dt>为什么没有检测出某个依赖？</dt>
+    <dd>清单目前覆盖常见的主流库。如果是内部私有依赖或很少见的库，需要人工判断它是否用了 <code>javax</code> 包。</dd>
+
+    <dt>pom.xml 会被上传到服务器吗？</dt>
+    <dd>不会。解析全部在浏览器里用 <code>DOMParser</code> 完成，没有任何网络请求。</dd>
+  </dl>
+
+  <footer>纯前端实现，文件不上传服务器 · 清单基于常见的 Java 8 → 17 迁移实践</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============ 阻塞清单 ============
+     level: block | upgrade | note
+     test: 返回 true 表示命中
+  */
+  var RULES = [
+    // ---- Spring Boot 2.x ----
+    {
+      name: 'Spring Boot 2.x',
+      level: 'block',
+      test: function(g,a){ return g === 'org.springframework.boot' && /^spring-boot-(starter|maven-plugin|devtools)/.test(a); },
+      reason: 'Spring Boot 3 要求 Java 17 基线，并把 javax 全线换成 jakarta。',
+      action: '升级到 3.2.x 及以上，并按迁移清单逐项改包名'
+    },
+    // ---- javax 系列 ----
+    {
+      name: 'javax.servlet',
+      level: 'block',
+      test: function(g,a){ return g === 'javax.servlet' || g === 'javax.servlet.jsp'; },
+      reason: 'Servlet API 从 javax.servlet 4.0 改为 jakarta.servlet 6.0，包名整体变更。',
+      action: '换成 jakarta.servlet-api 6.0，并修改所有 import'
+    },
+    {
+      name: 'javax.persistence',
+      level: 'block',
+      test: function(g,a){ return g === 'javax.persistence' || a === 'hibernate-jpa-2.1-api'; },
+      reason: 'JPA 从 javax.persistence 2.2 改为 jakarta.persistence 3.1。',
+      action: '换成 jakarta.persistence-api 3.1'
+    },
+    {
+      name: 'javax.validation',
+      level: 'block',
+      test: function(g,a){ return g === 'javax.validation'; },
+      reason: 'Bean Validation 从 javax.validation 2.0 改为 jakarta.validation 3.0。',
+      action: '换成 jakarta.validation-api 3.0'
+    },
+    {
+      name: 'javax.annotation',
+      level: 'block',
+      test: function(g,a){ return g === 'javax.annotation'; },
+      reason: '@PostConstruct / @Resource 所在的包从 javax.annotation 改为 jakarta.annotation。',
+      action: '换成 jakarta.annotation-api 2.1'
+    },
+    {
+      name: 'javax.mail',
+      level: 'block',
+      test: function(g,a){ return (g === 'javax.mail' || g === 'com.sun.mail') && /mail/.test(a); },
+      reason: 'JavaMail 从 javax.mail 改为 jakarta.mail 2.1。',
+      action: '换成 jakarta.mail-api + angus-mail 实现'
+    },
+    {
+      name: 'JAXB (javax.xml.bind)',
+      level: 'block',
+      test: function(g,a){ return g === 'javax.xml.bind' || g === 'com.sun.xml.bind' || a === 'jaxb-api'; },
+      reason: 'JAXB 从 JDK 11 起已从标准库移除，且包名改为 jakarta.xml.bind。',
+      action: '换成 jakarta.xml.bind-api 4.0 + jaxb-runtime'
+    },
+    // ---- Hibernate ----
+    {
+      name: 'Hibernate 5.x',
+      level: 'block',
+      test: function(g,a){ return g === 'org.hibernate' && /^hibernate-core$/.test(a); },
+      reason: 'Hibernate 6 改了查询 API、类型系统和注解包，@TypeDef 被移除，不是简单升版本。',
+      action: '升级到 6.4+，逐项替换 @TypeDef / setParameter / 方言配置'
+    },
+    // ---- springfox ----
+    {
+      name: 'springfox',
+      level: 'block',
+      test: function(g,a){ return g === 'io.springfox'; },
+      reason: 'springfox 没有支持 jakarta 的版本，项目已停止维护。',
+      action: '换成 springdoc-openapi-starter-webmvc-ui 2.x'
+    },
+    // ---- Spring Security ----
+    {
+      name: 'Spring Security 5.x',
+      level: 'block',
+      test: function(g,a){ return g === 'org.springframework.security' && /^spring-security/.test(a); },
+      reason: 'Security 6 移除了 WebSecurityConfigurerAdapter，antMatchers 改为 requestMatchers，配置写法必须重写。',
+      action: '升级到 6.2+，把配置改成 SecurityFilterChain Bean'
+    },
+    // ---- Tomcat ----
+    {
+      name: 'Tomcat 9 (Servlet 4)',
+      level: 'block',
+      test: function(g,a){ return g === 'org.apache.tomcat' || g === 'org.apache.tomcat.embed'; },
+      reason: 'Tomcat 10.1 才支持 Servlet 6 / jakarta 命名空间。',
+      action: '升级到 Tomcat 10.1+'
+    },
+    // ---- JUnit / Mockito ----
+    {
+      name: 'JUnit 4',
+      level: 'upgrade',
+      test: function(g,a){ return g === 'junit' && a === 'junit'; },
+      reason: 'Spring Boot 3 默认用 JUnit 5，JUnit 4 的注解不会被识别。',
+      action: '换成 junit-jupiter，或临时加 junit-vintage-engine 过渡'
+    },
+    {
+      name: 'Mockito 4.x',
+      level: 'upgrade',
+      test: function(g,a){ return g === 'org.mockito' && a === 'mockito-core'; },
+      reason: 'Mockito 5 默认使用 inline mock maker，部分旧测试行为会变。',
+      action: '升级到 5.x，检查静态 mock 相关用例'
+    },
+    // ---- 数据库驱动 ----
+    {
+      name: 'MySQL 驱动（旧坐标）',
+      level: 'upgrade',
+      test: function(g,a){ return g === 'mysql' && a === 'mysql-connector-java'; },
+      reason: '旧坐标 mysql:mysql-connector-java 已停止更新，驱动类名也变过。',
+      action: '换成 com.mysql:mysql-connector-j'
+    },
+    // ---- 日志 ----
+    {
+      name: 'log4j 1.x',
+      level: 'block',
+      test: function(g,a){ return g === 'log4j' && a === 'log4j'; },
+      reason: 'log4j 1.x 已 EOL 且有多個已知漏洞。',
+      action: '换成 log4j2 或直接用 Spring Boot 默认的 Logback'
+    },
+    {
+      name: 'commons-logging',
+      level: 'note',
+      test: function(g,a){ return g === 'commons-logging'; },
+      reason: '与 Spring 自带的 spring-jcl 冲突，可能导致日志重复或类冲突。',
+      action: '排除它，让 spring-jcl 接管'
+    },
+    // ---- JSON ----
+    {
+      name: 'javax.json',
+      level: 'block',
+      test: function(g,a){ return g === 'javax.json' || g === 'org.glassfish' && /^javax\.json/.test(a); },
+      reason: 'JSON-P 的包名从 javax.json 改为 jakarta.json。',
+      action: '换成 jakarta.json-api + 实现'
+    }
+  ];
+
+  var LEVEL_TEXT = { block: '阻断', upgrade: '需升级', note: '注意' };
+  var LEVEL_ORDER = { block: 0, upgrade: 1, note: 2 };
+
+  /* ============ 解析 pom ============ */
+  function parsePom(text){
+    var parser = new DOMParser();
+    var doc = parser.parseFromString(text, 'text/xml');
+    var err = doc.getElementsByTagName('parsererror');
+    if (err && err.length > 0) return { error: 'XML 格式有误，请检查是否完整粘贴了 pom.xml' };
+
+    // properties
+    var props = {};
+    var propNodes = doc.getElementsByTagNameNS('*', 'properties');
+    if (propNodes.length > 0){
+      var children = propNodes[0].children;
+      for (var i = 0; i < children.length; i++){
+        props[children[i].tagName] = (children[i].textContent || '').trim();
+      }
+    }
+
+    // parent version
+    var parentVer = '';
+    var parents = doc.getElementsByTagNameNS('*', 'parent');
+    if (parents.length > 0){
+      var pv = parents[0].getElementsByTagNameNS('*', 'version');
+      if (pv.length > 0) parentVer = (pv[0].textContent || '').trim();
+    }
+
+    // project version
+    var projVer = '';
+    var vers = doc.getElementsByTagNameNS('*', 'version');
+    if (vers.length > 0) projVer = (vers[0].textContent || '').trim();
+
+    function resolve(v){
+      if (!v) return '';
+      var m = v.match(/^\$\{(.+)\}$/);
+      if (m){
+        var key = m[1];
+        if (props[key]) return props[key];
+        if (key === 'project.version' || key === 'pom.version') return projVer;
+        return v;
+      }
+      return v;
+    }
+
+    // dependencies
+    var deps = [];
+    var depNodes = doc.getElementsByTagNameNS('*', 'dependency');
+    for (var j = 0; j < depNodes.length; j++){
+      var d = depNodes[j];
+      var g = d.getElementsByTagNameNS('*', 'groupId');
+      var a = d.getElementsByTagNameNS('*', 'artifactId');
+      var ve = d.getElementsByTagNameNS('*', 'version');
+      var sc = d.getElementsByTagNameNS('*', 'scope');
+
+      var groupId = g.length ? (g[0].textContent || '').trim() : '';
+      var artifactId = a.length ? (a[0].textContent || '').trim() : '';
+      var version = ve.length ? resolve((ve[0].textContent || '').trim()) : '';
+      var scope = sc.length ? (sc[0].textContent || '').trim() : '';
+
+      if (!artifactId) continue;
+      deps.push({
+        groupId: groupId,
+        artifactId: artifactId,
+        version: version,
+        scope: scope
+      });
+    }
+
+    return { deps: deps, props: props, parentVersion: parentVer };
+  }
+
+  /* ============ 分析 ============ */
+  function analyze(deps){
+    var found = [];
+    for (var i = 0; i < deps.length; i++){
+      var d = deps[i];
+      for (var k = 0; k < RULES.length; k++){
+        var r = RULES[k];
+        if (r.test(d.groupId, d.artifactId, d.version)){
+          found.push({
+            rule: r,
+            dep: d,
+            level: r.level
+          });
+          break;
+        }
+      }
+    }
+    found.sort(function(x,y){ return LEVEL_ORDER[x.level] - LEVEL_ORDER[y.level]; });
+    return found;
+  }
+
+  /* ============ 渲染 ============ */
+  var pomEl = document.getElementById('pom');
+  var resultCard = document.getElementById('resultCard');
+  var conclusionEl = document.getElementById('conclusion');
+  var statsEl = document.getElementById('stats');
+  var listEl = document.getElementById('list');
+
+  function esc(s){
+    return String(s == null ? '' : s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;');
+  }
+
+  function render(pomText){
+    var parsed = parsePom(pomText);
+
+    resultCard.style.display = 'block';
+
+    if (parsed.error){
+      conclusionEl.className = 'conclusion bad';
+      conclusionEl.textContent = parsed.error;
+      statsEl.innerHTML = '';
+      listEl.innerHTML = '';
+      return;
+    }
+
+    if (!parsed.deps.length){
+      conclusionEl.className = 'conclusion warn';
+      conclusionEl.textContent = '没有在内容里找到 <dependency> 节点，确认粘贴的是 pom.xml 吗？';
+      statsEl.innerHTML = '';
+      listEl.innerHTML = '';
+      return;
+    }
+
+    var hits = analyze(parsed.deps);
+
+    var counts = { block: 0, upgrade: 0, note: 0 };
+    hits.forEach(function(h){ counts[h.level]++; });
+
+    // 结论
+    if (counts.block > 0){
+      conclusionEl.className = 'conclusion bad';
+      conclusionEl.textContent = '检测到 ' + counts.block + ' 个阻断项：不先处理这些，升级会直接失败。';
+    } else if (counts.upgrade > 0){
+      conclusionEl.className = 'conclusion warn';
+      conclusionEl.textContent = '没有阻断项，但有 ' + counts.upgrade + ' 个依赖需要升级版本，行为可能变化。';
+    } else if (counts.note > 0){
+      conclusionEl.className = 'conclusion warn';
+      conclusionEl.textContent = '没有阻断项，有 ' + counts.note + ' 项建议人工确认。';
+    } else {
+      conclusionEl.className = 'conclusion good';
+      conclusionEl.textContent = '在已知清单里没有发现阻塞项。注意：代码层面的改动（Servlet API、Security 配置）仍需单独检查。';
+    }
+
+    // 统计
+    statsEl.innerHTML =
+      '<div class="stat block"><div class="n">' + counts.block + '</div><div class="t">阻断</div></div>' +
+      '<div class="stat upgrade"><div class="n">' + counts.upgrade + '</div><div class="t">需升级</div></div>' +
+      '<div class="stat note"><div class="n">' + counts.note + '</div><div class="t">注意</div></div>' +
+      '<div class="stat ok"><div class="n">' + parsed.deps.length + '</div><div class="t">依赖总数</div></div>';
+
+    // 列表
+    if (!hits.length){
+      listEl.innerHTML = '<div class="empty">这份 pom 里没有命中已知的阻塞依赖。可以再用「代码层面的检查清单」人工过一遍。</div>';
+      return;
+    }
+
+    var html = '';
+    hits.forEach(function(h){
+      var d = h.dep;
+      var coord = (d.groupId ? d.groupId + ':' : '') + d.artifactId;
+      var ver = d.version ? d.version : '版本未声明';
+      if (d.scope) ver += ' · ' + d.scope;
+
+      html +=
+        '<div class="item ' + h.level + '">' +
+          '<div class="item-head">' +
+            '<span class="dep">' + esc(coord) + '</span>' +
+            '<span class="tag ' + h.level + '">' + LEVEL_TEXT[h.level] + '</span>' +
+          '</div>' +
+          '<div class="ver">' + esc(ver) + '</div>' +
+          '<div class="reason">' + esc(h.rule.reason) + '</div>' +
+          '<div class="action"><b>建议：</b>' + esc(h.rule.action) + '</div>' +
+        '</div>';
+    });
+
+    listEl.innerHTML = html;
+  }
+
+  /* ============ 事件 ============ */
+  document.getElementById('btnCheck').addEventListener('click', function(){
+    var t = pomEl.value.trim();
+    if (!t){
+      alert('请先粘贴 pom.xml 内容');
+      return;
+    }
+    render(t);
+    resultCard.scrollIntoView({ behavior:'smooth', block:'start' });
+  });
+
+  document.getElementById('btnClear').addEventListener('click', function(){
+    pomEl.value = '';
+    resultCard.style.display = 'none';
+    pomEl.focus();
+  });
+
+  document.getElementById('btnSample').addEventListener('click', function(){
+    pomEl.value = SAMPLE;
+    render(SAMPLE);
+    resultCard.scrollIntoView({ behavior:'smooth', block:'start' });
+  });
+
+  // 拖拽文件
+  pomEl.addEventListener('dragover', function(e){ e.preventDefault(); });
+  pomEl.addEventListener('drop', function(e){
+    e.preventDefault();
+    var f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function(ev){
+      pomEl.value = ev.target.result;
+      render(pomEl.value);
+    };
+    reader.readAsText(f);
+  });
+
+  var SAMPLE = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<project xmlns="http://maven.apache.org/POM/4.0.0">',
+    '  <modelVersion>4.0.0</modelVersion>',
+    '  <parent>',
+    '    <groupId>org.springframework.boot</groupId>',
+    '    <artifactId>spring-boot-starter-parent</artifactId>',
+    '    <version>2.7.18</version>',
+    '  </parent>',
+    '  <groupId>com.example</groupId>',
+    '  <artifactId>demo-service</artifactId>',
+    '  <version>1.0.0</version>',
+    '  <dependencies>',
+    '    <dependency>',
+    '      <groupId>org.springframework.boot</groupId>',
+    '      <artifactId>spring-boot-starter-web</artifactId>',
+    '    </dependency>',
+    '    <dependency>',
+    '      <groupId>org.springframework.boot</groupId>',
+    '      <artifactId>spring-boot-starter-data-jpa</artifactId>',
+    '    </dependency>',
+    '    <dependency>',
+    '      <groupId>org.hibernate</groupId>',
+    '      <artifactId>hibernate-core</artifactId>',
+    '      <version>5.6.15.Final</version>',
+    '    </dependency>',
+    '    <dependency>',
+    '      <groupId>io.springfox</groupId>',
+    '      <artifactId>springfox-swagger2</artifactId>',
+    '      <version>3.0.0</version>',
+    '    </dependency>',
+    '    <dependency>',
+    '      <groupId>javax.validation</groupId>',
+    '      <artifactId>validation-api</artifactId>',
+    '      <version>2.0.1.Final</version>',
+    '    </dependency>',
+    '    <dependency>',
+    '      <groupId>junit</groupId>',
+    '      <artifactId>junit</artifactId>',
+    '      <version>4.13.2</version>',
+    '      <scope>test</scope>',
+    '    </dependency>',
+    '    <dependency>',
+    '      <groupId>mysql</groupId>',
+    '      <artifactId>mysql-connector-java</artifactId>',
+    '      <version>8.0.33</version>',
+    '    </dependency>',
+    '  </dependencies>',
+    '</project>'
+  ].join('\n');
+})();
+</script>
+</body>
+</html>
