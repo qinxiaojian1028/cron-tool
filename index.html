@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="baidu-site-verification" content="codeva-t2gAIbKxDN" />
+<title>Cron 表达式在线生成器 - 中文解释 + 下次执行时间</title>
+<meta name="description" content="免费在线 Cron 表达式生成器，支持中文语义解释和未来执行时间预览。输入 crontab 表达式即可查看含义与下次运行时间，Linux 定时任务调试必备。">
+<meta name="keywords" content="cron表达式,cron生成器,crontab,定时任务,在线工具,cron中文解释">
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --text:#1a1d23; --muted:#6b7280;
+    --line:#e5e7eb; --accent:#10b981; --accent-dark:#059669;
+    --code:#0f172a; --code-text:#e2e8f0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.7;
+    padding:0 16px 60px;
+  }
+  .wrap{max-width:820px;margin:0 auto}
+  header{padding:48px 0 28px;text-align:center}
+  h1{font-size:28px;font-weight:700;letter-spacing:-.5px}
+  .sub{color:var(--muted);font-size:15px;margin-top:8px}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:24px; margin-bottom:18px;
+    box-shadow:0 1px 2px rgba(16,24,40,.04);
+  }
+  .label{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:10px;display:block}
+  .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  @media(max-width:640px){ .grid{grid-template-columns:repeat(2,1fr)} }
+  select, input[type=text]{
+    width:100%; padding:11px 12px; font-size:14px;
+    border:1px solid var(--line); border-radius:9px;
+    background:#fff; color:var(--text); outline:none;
+    font-family:inherit;
+  }
+  select:focus, input[type=text]:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(16,185,129,.12)}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .chip{
+    font-size:13px;padding:6px 12px;border-radius:20px;cursor:pointer;
+    border:1px solid var(--line);background:#fff;color:var(--muted);
+    transition:all .15s;
+  }
+  .chip:hover{border-color:var(--accent);color:var(--accent-dark);background:#f0fdf9}
+  .expr-row{display:flex;gap:10px;align-items:center}
+  .expr{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:20px;letter-spacing:1px;text-align:center;
+  }
+  .copy{
+    flex:0 0 auto;padding:11px 18px;border:none;border-radius:9px;cursor:pointer;
+    background:var(--accent);color:#fff;font-size:14px;font-weight:600;font-family:inherit;
+    transition:background .15s;
+  }
+  .copy:hover{background:var(--accent-dark)}
+  .desc{
+    margin-top:16px;padding:14px 16px;border-radius:10px;
+    background:#f0fdf9;border:1px solid #a7f3d0;
+    font-size:15px;color:#065f46;font-weight:500;
+  }
+  .desc.error{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+  .times{list-style:none;margin-top:6px}
+  .times li{
+    padding:10px 0;border-bottom:1px dashed var(--line);
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:14px;color:#334155;display:flex;justify-content:space-between;
+  }
+  .times li:last-child{border-bottom:none}
+  .times .rel{color:var(--muted);font-family:inherit;font-size:13px}
+  h2{font-size:18px;font-weight:700;margin:34px 0 12px}
+  h3{font-size:15px;font-weight:600;margin:20px 0 8px}
+  p{font-size:14.5px;color:#374151;margin-bottom:12px}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:13px}
+  code{
+    background:#f1f5f9;padding:2px 6px;border-radius:5px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:#0f172a;
+  }
+  .faq dt{font-weight:600;font-size:14.5px;margin-top:16px}
+  .faq dd{font-size:14px;color:#4b5563;margin-top:4px}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:30px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Cron 表达式在线生成器</h1>
+    <p class="sub">选择时间规则，自动生成 cron 表达式，并显示中文含义与下次执行时间</p>
+  </header>
+
+  <!-- 输入区 -->
+  <div class="card">
+    <span class="label">① 选择执行时间</span>
+    <div class="grid">
+      <select id="selMin"></select>
+      <select id="selHour"></select>
+      <select id="selDay"></select>
+      <select id="selMon"></select>
+      <select id="selWeek"></select>
+    </div>
+
+    <div class="presets" id="presets"></div>
+  </div>
+
+  <!-- 输出区 -->
+  <div class="card">
+    <span class="label">② Cron 表达式（可手动编辑）</span>
+    <div class="expr-row">
+      <input type="text" id="expr" class="expr" value="0 9 * * *" spellcheck="false" autocomplete="off">
+      <button class="copy" id="btnCopy">复制</button>
+    </div>
+    <div class="desc" id="desc">每天 09:00 执行</div>
+  </div>
+
+  <!-- 下次执行 -->
+  <div class="card">
+    <span class="label">③ 未来 5 次执行时间</span>
+    <ul class="times" id="times"></ul>
+  </div>
+
+  <!-- SEO 内容 -->
+  <h2>Cron 表达式是什么</h2>
+  <p>Cron 是 Unix 和 Linux 系统里的定时任务工具，<code>crontab</code> 文件中的每一行就是一条定时规则。一个标准的 cron 表达式由 5 个字段组成，用空格分隔，分别表示分钟、小时、日、月、星期。</p>
+
+  <table>
+    <thead>
+      <tr><th>字段</th><th>含义</th><th>取值范围</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>第 1 位</td><td>分钟</td><td>0 - 59</td></tr>
+      <tr><td>第 2 位</td><td>小时</td><td>0 - 23</td></tr>
+      <tr><td>第 3 位</td><td>日</td><td>1 - 31</td></tr>
+      <tr><td>第 4 位</td><td>月</td><td>1 - 12</td></tr>
+      <tr><td>第 5 位</td><td>星期</td><td>0 - 6（0 和 7 都表示周日）</td></tr>
+    </tbody>
+  </table>
+
+  <h3>常用符号</h3>
+  <table>
+    <thead><tr><th>符号</th><th>含义</th><th>示例</th></tr></thead>
+    <tbody>
+      <tr><td><code>*</code></td><td>任意值</td><td><code>* * * * *</code> 每分钟</td></tr>
+      <tr><td><code>*/n</code></td><td>每隔 n 个单位</td><td><code>*/5 * * * *</code> 每 5 分钟</td></tr>
+      <tr><td><code>a-b</code></td><td>范围</td><td><code>0 9-18 * * *</code> 9 点到 18 点整点</td></tr>
+      <tr><td><code>a,b</code></td><td>列举</td><td><code>0 0,12 * * *</code> 每天 0 点和 12 点</td></tr>
+    </tbody>
+  </table>
+
+  <h2>常见问题</h2>
+  <dl class="faq">
+    <dt>为什么写了 cron 却不执行？</dt>
+    <dd>最常见的原因是 crontab 里的命令没有写绝对路径、环境变量缺失，或者脚本没有可执行权限。先用绝对路径试跑一次再放进 crontab。</dd>
+
+    <dt>0 和 7 都是周日吗？</dt>
+    <dd>是的。大多数 cron 实现里 0 和 7 都代表周日，本工具按 0 计算。</dd>
+
+    <dt>日和第 5 位星期同时指定会怎样？</dt>
+    <dd>按 Vixie cron 的规则，两者都有限制时是「或」的关系——满足任意一个就执行。本工具的下次执行时间也是按这个规则计算的。</dd>
+
+    <dt>支持 6 位表达式吗？</dt>
+    <dd>不支持。Quartz 等框架使用 6 位（含秒），本工具只处理标准的 5 位 crontab 表达式。</dd>
+  </dl>
+
+  <footer>纯前端实现，数据不上传服务器 · 可离线使用</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 下拉框选项 ---------- */
+  var WEEK_NAMES = ["周日","周一","周二","周三","周四","周五","周六"];
+
+  function fillSelect(sel, from, to, labelFn, starText){
+    var html = '<option value="*">' + starText + '</option>';
+    for (var i = from; i <= to; i++){
+      html += '<option value="' + i + '">' + labelFn(i) + '</option>';
+    }
+    // 常用步长
+    html += '<option value="*/5">每 5 个</option>';
+    html += '<option value="*/10">每 10 个</option>';
+    html += '<option value="*/15">每 15 个</option>';
+    html += '<option value="*/30">每 30 个</option>';
+    sel.innerHTML = html;
+  }
+
+  var selMin  = document.getElementById('selMin');
+  var selHour = document.getElementById('selHour');
+  var selDay  = document.getElementById('selDay');
+  var selMon  = document.getElementById('selMon');
+  var selWeek = document.getElementById('selWeek');
+
+  fillSelect(selMin, 0, 59, function(i){ return i + ' 分'; }, '每分钟');
+  fillSelect(selHour, 0, 23, function(i){ return i + ' 点'; }, '每小时');
+  fillSelect(selDay, 1, 31, function(i){ return i + ' 日'; }, '每天');
+  fillSelect(selMon, 1, 12, function(i){ return i + ' 月'; }, '每月');
+  selWeek.innerHTML = '<option value="*">每天</option>' +
+    WEEK_NAMES.map(function(n,i){ return '<option value="'+i+'">'+n+'</option>'; }).join('');
+
+  /* ---------- 预设模板 ---------- */
+  var PRESETS = [
+    { text:'每分钟',      expr:'* * * * *' },
+    { text:'每 5 分钟',   expr:'*/5 * * * *' },
+    { text:'每小时整点',  expr:'0 * * * *' },
+    { text:'每天 9 点',   expr:'0 9 * * *' },
+    { text:'每天 0 点',   expr:'0 0 * * *' },
+    { text:'工作日 9 点', expr:'0 9 * * 1-5' },
+    { text:'每周一 8 点', expr:'0 8 * * 1' },
+    { text:'每月 1 日',   expr:'0 0 1 * *' }
+  ];
+
+  var presetsEl = document.getElementById('presets');
+  PRESETS.forEach(function(p){
+    var b = document.createElement('button');
+    b.className = 'chip';
+    b.type = 'button';
+    b.textContent = p.text;
+    b.onclick = function(){ exprInput.value = p.expr; update(); };
+    presetsEl.appendChild(b);
+  });
+
+  /* ---------- 解析 ---------- */
+  var LIMITS = { minute:[0,59], hour:[0,23], dom:[1,31], month:[1,12], dow:[0,7] };
+
+  function parseField(raw, min, max){
+    var set = [];
+    var isStar = (raw === '*');
+    var parts = raw.split(',');
+    for (var p = 0; p < parts.length; p++){
+      var part = parts[p].trim();
+      if (part === '') return null;
+
+      var step = 1, range = part;
+      if (part.indexOf('/') >= 0){
+        var sp = part.split('/');
+        range = sp[0];
+        step = parseInt(sp[1], 10);
+        if (isNaN(step) || step < 1) return null;
+      }
+
+      var lo, hi;
+      if (range === '*'){
+        lo = min; hi = max;
+      } else if (range.indexOf('-') >= 0){
+        var ab = range.split('-');
+        lo = parseInt(ab[0], 10); hi = parseInt(ab[1], 10);
+        if (isNaN(lo) || isNaN(hi)) return null;
+      } else {
+        lo = parseInt(range, 10);
+        hi = (part.indexOf('/') >= 0) ? max : lo;
+        if (isNaN(lo)) return null;
+      }
+
+      if (lo < min || hi > max || lo > hi) return null;
+
+      for (var v = lo; v <= hi; v += step){
+        if (set.indexOf(v) < 0) set.push(v);
+      }
+    }
+    set.sort(function(a,b){ return a-b; });
+    return { values: set, isStar: isStar };
+  }
+
+  function parseCron(expr){
+    var f = expr.trim().split(/\s+/);
+    if (f.length !== 5) return null;
+
+    var m  = parseField(f[0], LIMITS.minute[0], LIMITS.minute[1]);
+    var h  = parseField(f[1], LIMITS.hour[0],  LIMITS.hour[1]);
+    var d  = parseField(f[2], LIMITS.dom[0],   LIMITS.dom[1]);
+    var mo = parseField(f[3], LIMITS.month[0], LIMITS.month[1]);
+    var w  = parseField(f[4], LIMITS.dow[0],   LIMITS.dow[1]);
+    if (!m || !h || !d || !mo || !w) return null;
+
+    // 0 和 7 都表示周日，统一映射成 0
+    var dowVals = [];
+    for (var i = 0; i < w.values.length; i++){
+      var v = (w.values[i] === 7) ? 0 : w.values[i];
+      if (dowVals.indexOf(v) < 0) dowVals.push(v);
+    }
+    dowVals.sort(function(a,b){ return a-b; });
+
+    return {
+      raw: f,
+      minute: m.values, minuteStar: m.isStar,
+      hour: h.values,   hourStar: h.isStar,
+      dom: d.values,    domStar: d.isStar,
+      month: mo.values, monthStar: mo.isStar,
+      dow: dowVals,     dowStar: w.isStar
+    };
+  }
+
+  /* ---------- 判断某分钟是否匹配 ---------- */
+  function matches(dt, s){
+    if (s.minute.indexOf(dt.getMinutes()) < 0) return false;
+    if (s.hour.indexOf(dt.getHours()) < 0) return false;
+    if (s.month.indexOf(dt.getMonth() + 1) < 0) return false;
+
+    var domOk = s.dom.indexOf(dt.getDate()) >= 0;
+    var dowOk = s.dow.indexOf(dt.getDay()) >= 0;
+
+    // Vixie cron：日和星期都受限时取「或」
+    if (!s.domStar && !s.dowStar) return domOk || dowOk;
+    return domOk && dowOk;
+  }
+
+  /* ---------- 计算未来 N 次执行 ---------- */
+  function nextRuns(expr, count){
+    var s = parseCron(expr);
+    if (!s) return [];
+    var out = [];
+    var dt = new Date();
+    dt.setSeconds(0, 0);
+    dt.setMinutes(dt.getMinutes() + 1);
+
+    var guard = 0;
+    while (out.length < count && guard++ < 500000){
+      if (s.month.indexOf(dt.getMonth() + 1) < 0){
+        dt = new Date(dt.getFullYear(), dt.getMonth() + 1, 1, 0, 0, 0, 0);
+        continue;
+      }
+      var domOk = s.dom.indexOf(dt.getDate()) >= 0;
+      var dowOk = s.dow.indexOf(dt.getDay()) >= 0;
+      var dayOk = (!s.domStar && !s.dowStar) ? (domOk || dowOk) : (domOk && dowOk);
+      if (!dayOk){
+        dt = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 1, 0, 0, 0, 0);
+        continue;
+      }
+      if (s.hour.indexOf(dt.getHours()) < 0){
+        dt = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), dt.getHours() + 1, 0, 0, 0);
+        continue;
+      }
+      if (s.minute.indexOf(dt.getMinutes()) < 0){
+        dt = new Date(dt.getTime() + 60000);
+        continue;
+      }
+      out.push(new Date(dt));
+      dt = new Date(dt.getTime() + 60000);
+    }
+    return out;
+  }
+
+  /* ---------- 生成中文解释 ---------- */
+  function pad(n){ return n < 10 ? '0' + n : '' + n; }
+
+  function listText(arr, unit, max){
+    if (arr.length > (max || 4)) return '多个' + unit;
+    return arr.join('、') + ' ' + unit;
+  }
+
+  function describe(s, raw){
+    var mi = s.minute, ho = s.hour, dom = s.dom, mo = s.month, dow = s.dow;
+
+    // 每分钟
+    if (s.minuteStar && s.hourStar && s.domStar && s.monthStar && s.dowStar){
+      return '每分钟执行一次';
+    }
+
+    var parts = [];
+
+    // 频率：每 N 分钟
+    var stepMatch = raw[0].match(/^\*\/(\d+)$/);
+    if (stepMatch && s.hourStar && s.domStar && s.monthStar && s.dowStar){
+      return '每 ' + stepMatch[1] + ' 分钟执行一次';
+    }
+    // 每小时
+    if (s.minute.length === 1 && s.hourStar && s.domStar && s.monthStar && s.dowStar){
+      return '每小时的第 ' + mi[0] + ' 分钟执行';
+    }
+
+    // 时间部分
+    var timeText = '';
+    if (ho.length === 1 && mi.length === 1){
+      timeText = pad(ho[0]) + ':' + pad(mi[0]);
+    } else if (ho.length === 1 && mi.length > 1){
+      timeText = pad(ho[0]) + ' 点的第 ' + mi.join('、') + ' 分';
+    } else if (ho.length > 1 && mi.length === 1){
+      timeText = ho.join('、') + ' 点整';
+    } else {
+      timeText = ho.join('、') + ' 点的第 ' + mi.join('、') + ' 分';
+    }
+
+    // 日期部分
+    if (!s.dowStar && !s.domStar){
+      parts.push('每周 ' + dow.map(function(d){ return WEEK_NAMES[d]; }).join('、') + ' 或每月 ' + dom.join('、') + ' 日');
+    } else if (!s.dowStar){
+      parts.push('每' + dow.map(function(d){ return WEEK_NAMES[d]; }).join('、'));
+    } else if (!s.domStar){
+      parts.push('每月 ' + dom.join('、') + ' 日');
+    } else if (!s.monthStar){
+      parts.push('每年 ' + mo.join('、') + ' 月');
+    } else {
+      parts.push('每天');
+    }
+
+    return parts.join('') + ' ' + timeText + ' 执行';
+  }
+
+  /* ---------- 渲染 ---------- */
+  var exprInput = document.getElementById('expr');
+  var descEl = document.getElementById('desc');
+  var timesEl = document.getElementById('times');
+
+  function relText(date){
+    var diff = date.getTime() - Date.now();
+    var mins = Math.round(diff / 60000);
+    if (mins < 60) return '约 ' + mins + ' 分钟后';
+    var hours = Math.round(mins / 60);
+    if (hours < 24) return '约 ' + hours + ' 小时后';
+    var days = Math.round(hours / 24);
+    return '约 ' + days + ' 天后';
+  }
+
+  function fmt(date){
+    var week = WEEK_NAMES[date.getDay()];
+    return date.getFullYear() + '-' + pad(date.getMonth()+1) + '-' + pad(date.getDate()) +
+           ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes()) + '  ' + week;
+  }
+
+  function update(){
+    var expr = exprInput.value.trim();
+    var s = parseCron(expr);
+
+    if (!s){
+      descEl.textContent = '表达式无效，应为 5 段，例如 0 9 * * *';
+      descEl.className = 'desc error';
+      timesEl.innerHTML = '<li><span style="color:#991b1b">请检查表达式格式</span></li>';
+      return;
+    }
+
+    descEl.className = 'desc';
+    try{
+      descEl.textContent = describe(s, s.raw);
+    }catch(e){
+      descEl.textContent = '表达式有效，但无法自动解释';
+    }
+
+    var runs = nextRuns(expr, 5);
+    timesEl.innerHTML = '';
+    if (runs.length === 0){
+      timesEl.innerHTML = '<li><span style="color:#6b7280">未来 5 年内没有匹配的执行时间</span></li>';
+      return;
+    }
+    runs.forEach(function(d){
+      var li = document.createElement('li');
+      li.innerHTML = '<span>' + fmt(d) + '</span><span class="rel">' + relText(d) + '</span>';
+      timesEl.appendChild(li);
+    });
+  }
+
+  /* ---------- 下拉框变化 → 写表达式 ---------- */
+  function syncFromSelects(){
+    exprInput.value = [selMin.value, selHour.value, selDay.value, selMon.value, selWeek.value].join(' ');
+    update();
+  }
+  [selMin, selHour, selDay, selMon, selWeek].forEach(function(el){
+    el.addEventListener('change', syncFromSelects);
+  });
+
+  /* ---------- 手动编辑表达式 ---------- */
+  exprInput.addEventListener('input', update);
+
+  /* ---------- 复制 ---------- */
+  document.getElementById('btnCopy').addEventListener('click', function(){
+    var btn = this;
+    var val = exprInput.value;
+    function done(){
+      var old = btn.textContent;
+      btn.textContent = '已复制';
+      setTimeout(function(){ btn.textContent = old; }, 1200);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(val).then(done, fallback);
+    } else {
+      fallback();
+    }
+    function fallback(){
+      exprInput.select();
+      try { document.execCommand('copy'); done(); } catch(e){}
+    }
+  });
+
+  /* ---------- 初始化 ---------- */
+  selMin.value = '0'; selHour.value = '9';
+  update();
+})();
+</script>
+</body>
+</html>
